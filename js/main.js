@@ -101,17 +101,35 @@ document.addEventListener('DOMContentLoaded', function() {
         if (gameStarted) return;
         gameStarted = true;
 
-        console.log('🎮 [START] Ждём userId...');
-        const userIdNum = await ensureUserId(15000);
+        // ===== ОПРЕДЕЛЯЕМ ОКРУЖЕНИЕ =====
+        const isVKEnv = window.location.hostname.indexOf('vk.com') !== -1 ||
+                        window.location.hostname.indexOf('vk.ru') !== -1 ||
+                        window.location.hostname.indexOf('dev.vk.com') !== -1;
 
-        if (!userIdNum) {
-            console.error('❌ [START] userId не получен за 15 сек');
-            showAuthError();
-            // Всё равно запускаем игру — но без сохранения
-            // (пользователь хотя бы сможет поиграть)
+        let userIdNum = null;
+
+        if (isVKEnv) {
+            // ===== В VK — ЖДЁМ РЕАЛЬНЫЙ userId =====
+            console.log('🎮 [START] VK-окружение, ждём userId...');
+            userIdNum = await ensureUserId(15000);
+            if (!userIdNum) {
+                console.error('❌ [START] userId не получен за 15 сек');
+                showAuthError();
+            }
         } else {
-            console.log('✅ [START] userId =', userIdNum);
+            // ===== ВНЕ VK (GitHub) — БЕРЁМ ТЕСТОВЫЙ ИЛИ ИЗ localStorage =====
+            const stored = getStoredUserId();
+            if (stored) {
+                userIdNum = stored;
+                console.log('🧪 [START] Вне VK — используем userId из localStorage:', userIdNum);
+            } else {
+                userIdNum = 2;   // тестовый пользователь, как в localhost
+                localStorage.setItem('bubbleUserId', '2');
+                console.log('🧪 [START] Вне VK — ставим тестовый userId = 2');
+            }
         }
+
+        console.log('✅ [START] userId =', userIdNum);
 
         // ===== СОЗДАЁМ ИГРУ =====
         const canvas = document.getElementById('gameCanvas');
@@ -441,9 +459,17 @@ document.addEventListener('DOMContentLoaded', function() {
                 ? `http://170.168.10.167:8080/api/bubble/user-bonus/${userId}`
                 : `https://neurodrone-arena.ru/api/bubble/user-bonus/${userId}`;
 
-            const response = await fetch(apiUrl);
-            const data = await response.json();
+                      // ===== ТАЙМАУТ 3 СЕК, ЧТОБЫ НЕ ВИСЕТЬ НА CORS =====
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 3000);
 
+            let response;
+            try {
+                response = await fetch(apiUrl, { signal: controller.signal });
+            } finally {
+                clearTimeout(timeoutId);
+            }
+            const data = await response.json();
             if (data && data.success && data.availableBonuses && data.availableBonuses.length > 0) {
                 if (game && game.bonusManager) {
                     game.bonusManager.addBonusesFromDB(data.availableBonuses);
@@ -458,31 +484,29 @@ document.addEventListener('DOMContentLoaded', function() {
     function tryStart() {
         if (gameStarted) return;
 
-        // Локальный режим — стартуем сразу (vk.dbUserId уже = 2)
-        if (typeof vk !== 'undefined' && vk.isLocal && vk.dbUserId) {
+        // ===== ОПРЕДЕЛЯЕМ, МЫ В VK ИЛИ НЕТ =====
+        const isVKEnv = window.location.hostname.indexOf('vk.com') !== -1 ||
+                        window.location.hostname.indexOf('vk.ru') !== -1 ||
+                        window.location.hostname.indexOf('dev.vk.com') !== -1;
+
+        // ===== ВНЕ VK (GitHub Pages, локальный хостинг) — СТАРТУЕМ СРАЗУ =====
+        if (!isVKEnv) {
+            console.log('🌐 [START] Не VK — запускаем игру сразу');
+            setTimeout(startGame, 300);
+            return;
+        }
+
+        // ===== В VK — ЖДЁМ vkReady =====
+        if (typeof vk !== 'undefined' && (vk.isLocal || (vk.isReady && vk.dbUserId))) {
             startGame();
             return;
         }
 
-        // Реальный VK — ждём vkReady
-        if (typeof vk !== 'undefined' && vk.isReady && vk.dbUserId) {
-            startGame();
-            return;
-        }
-
-        // Ждём событие vkReady
         document.addEventListener('vkReady', function onReady(e) {
             document.removeEventListener('vkReady', onReady);
-            const uid = (e && e.detail && e.detail.userId) || getStoredUserId();
-            if (uid) {
-                startGame();
-            } else {
-                // vkReady пришёл с null — пробуем ещё раз через ensureUserId в startGame
-                startGame();
-            }
+            startGame();
         });
 
-        // Fallback: если событие не пришло за 8 сек — стартуем (startGame сам подождёт userId)
         setTimeout(function() {
             if (!gameStarted) {
                 console.warn('⏱ [START] Fallback-запуск');
@@ -490,6 +514,8 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }, 8000);
     }
+
+    tryStart();
 
     tryStart();
 });

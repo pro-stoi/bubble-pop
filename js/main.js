@@ -181,8 +181,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 clientY = e.clientY;
             }
 
-            const x = clientX - rect.left;
-            const y = clientY - rect.top;
+            // ===== ПЕРЕВОДИМ В КООРДИНАТЫ ИГРЫ =====
+            const scaleX = game.width / rect.width;
+            const scaleY = game.height / rect.height;
+
+            const x = (clientX - rect.left) * scaleX;
+            const y = (clientY - rect.top) * scaleY;
 
             const uiElements = document.querySelectorAll(
                 '.game-btn, .bonus-btn, #topBar, #bonusContainer, .exit-modal, .exit-modal-content, .exit-modal-btn'

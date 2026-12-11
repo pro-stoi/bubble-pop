@@ -6,12 +6,11 @@ this.isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i
 
 // ===== НАСТРОЙКИ ДЛЯ МОБИЛЬНЫХ =====
 if (this.isMobile) {
-    this.maxBubbles = 20;
-    this.spawnRateMin = 6;      // было 12 — в 2 раза чаще спавн
-    this.spawnRateMax = 15;     // было 30 — в 2 раза чаще
-    this.speedMultiplier = 2.0; // было 1.4 → 2.0 — на 40% быстрее
-
-} else {
+    this.maxBubbles = 15;        // было 20 — меньше пузырей, выше FPS
+    this.spawnRateMin = 6;
+    this.spawnRateMax = 15;
+    this.speedMultiplier = 2.0;  // фиксированная скорость, см. update()
+}else {
     this.maxBubbles = 35;
     this.spawnRateMin = 8;
     this.spawnRateMax = 25;
@@ -420,10 +419,11 @@ if (timeSinceLastPop > currentTimeout && this.lastPopTime > 0) {
                 hue: b.hue
             });
             
-            const count = 8 + Math.floor(Math.random() * 12) + Math.floor(this.combo / 3);
-            for (let j = 0; j < count; j++) {
-                this.particles.push(new Particle(b.x, b.y, b.hue, 1 + this.combo * 0.05));
-            }
+         let count = 8 + Math.floor(Math.random() * 12) + Math.floor(this.combo / 3);
+if (this.isMobile) count = Math.floor(count / 2);
+for (let j = 0; j < count; j++) {
+    this.particles.push(new Particle(b.x, b.y, b.hue, 1 + this.combo * 0.05));
+}
             
             this.bonusManager.onBubblePopped(b);
             
@@ -748,26 +748,19 @@ popBubbleAt(x, y, isBonus = false) {
         }
     }
 
-    update() {
+      update() {
     this.frame++;
     this.difficulty = 1 + this.score / 80;
 
-    // ===== АДАПТИВНАЯ СКОРОСТЬ ПОД УСТРОЙСТВО =====
-    // Замеряем FPS за последние 60 кадров и подстраиваем множитель скорости
-    if (!this._fpsSamples) this._fpsSamples = [];
-    this._fpsSamples.push(performance.now());
-    if (this._fpsSamples.length > 60) this._fpsSamples.shift();
-
-    if (this._fpsSamples.length === 60) {
-        const elapsed = this._fpsSamples[59] - this._fpsSamples[0];
-        const fps = 59000 / elapsed;
-
-      if (fps < 40) {
-    this.speedMultiplier = Math.max(1.2, this.speedMultiplier - 0.01);
-} else if (fps > 55) {
-    this.speedMultiplier = Math.min(3.0, this.speedMultiplier + 0.005);
-}
-    }   // ← ЗАКРЫВАЮЩАЯ СКОБКА ДЛЯ if (this._fpsSamples.length === 60)
+    // ===== АВТОПОДСТРОЙКА FPS ОТКЛЮЧЕНА =====
+    // Раньше при низком FPS speedMultiplier уменьшался, и на слабых
+    // телефонах пузыри еле ползли. Теперь скорость фиксированная:
+    // на мобиле — 2.0 (быстро), на ПК — 1.0.
+    if (this.isMobile) {
+        this.speedMultiplier = 2.0;
+    } else {
+        this.speedMultiplier = 1.0;
+    }
 
     // ===== ДИНАМИЧЕСКОЕ ЗАМЕДЛЕНИЕ ПО СЕРИИ =====
 
@@ -811,11 +804,17 @@ popBubbleAt(x, y, isBonus = false) {
         }
     }
 
-    for (let i = this.particles.length - 1; i >= 0; i--) {
+        for (let i = this.particles.length - 1; i >= 0; i--) {
         this.particles[i].update();
         if (this.particles[i].isDead()) {
             this.particles.splice(i, 1);
         }
+    }
+
+    // ===== ОГРАНИЧЕНИЕ ЧАСТИЦ (чтобы не тормозило) =====
+    const maxParticles = this.isMobile ? 150 : 400;
+    if (this.particles.length > maxParticles) {
+        this.particles.splice(0, this.particles.length - maxParticles);
     }
 
     for (let i = this.scorePopups.length - 1; i >= 0; i--) {

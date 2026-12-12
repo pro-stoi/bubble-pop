@@ -106,34 +106,39 @@ document.addEventListener('DOMContentLoaded', function() {
                         window.location.hostname.indexOf('vk.ru') !== -1 ||
                         window.location.hostname.indexOf('dev.vk.com') !== -1;
 
-        let userIdNum = null;
+              let userIdNum = null;
 
-        if (isVKEnv) {
-            // ===== В VK — ЖДЁМ РЕАЛЬНЫЙ userId =====
-            console.log('🎮 [START] VK-окружение, ждём userId...');
-            userIdNum = await ensureUserId(15000);
-            if (!userIdNum) {
-                console.error('❌ [START] userId не получен за 15 сек');
-                showAuthError();
-            }
-        } else {
-            // ===== ВНЕ VK (GitHub) — БЕРЁМ ТЕСТОВЫЙ ИЛИ ИЗ localStorage =====
-            const stored = getStoredUserId();
-            if (stored) {
-                userIdNum = stored;
-                console.log('🧪 [START] Вне VK — используем userId из localStorage:', userIdNum);
+        // ===== СНАЧАЛА ПРОБУЕМ ВЗЯТЬ ГОТОВЫЙ userId (мгновенно) =====
+        const stored = getStoredUserId();
+        if (stored) {
+            userIdNum = stored;
+            console.log('✅ [START] userId из localStorage:', userIdNum);
+        }
+
+        // ===== СОЗДАЁМ ИГРУ СРАЗУ — НЕ ЖДЁМ АВТОРИЗАЦИЮ =====
+        const canvas = document.getElementById('gameCanvas');
+        const game = new Game(canvas);
+        console.log('🎮 [START] Игра создана, пузыри пошли');
+
+        // ===== ЕСЛИ userId НЕТ — ИЩЕМ В ФОНЕ (не блокируя игру) =====
+        if (!userIdNum) {
+            if (isVKEnv) {
+                // В VK — ждём максимум 3 сек, не 15
+                console.log('🎮 [START] VK-окружение, ищем userId (макс 3 сек)...');
+                userIdNum = await ensureUserId(3000);
+                if (!userIdNum) {
+                    console.warn('⚠️ [START] userId не получен — играем без данных');
+                    showAuthError();
+                }
             } else {
-                userIdNum = 2;   // тестовый пользователь, как в localhost
+                // Вне VK — тестовый
+                userIdNum = 2;
                 localStorage.setItem('bubbleUserId', '2');
                 console.log('🧪 [START] Вне VK — ставим тестовый userId = 2');
             }
         }
 
-        console.log('✅ [START] userId =', userIdNum);
-
-        // ===== СОЗДАЁМ ИГРУ =====
-        const canvas = document.getElementById('gameCanvas');
-        const game = new Game(canvas);
+        console.log('✅ [START] итоговый userId =', userIdNum);
 
         // ===== ЗАГРУЖАЕМ ДАННЫЕ (если userId есть) =====
         if (userIdNum) {
@@ -519,7 +524,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }, 8000);
     }
 
-    tryStart();
+    
 
     tryStart();
 });

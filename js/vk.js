@@ -138,42 +138,10 @@ class VKManager {
     }
 
     // ===== ПОЛУЧЕНИЕ USER ID ИЗ ВСЕХ ВОЗМОЖНЫХ ИСТОЧНИКОВ =====
-    async getUserInfo() {
+     async getUserInfo() {
         if (!this.isReady || !this.bridge) return;
 
-        // ===== 1. LAUNCH PARAMS (на телефоне обычно есть и userId, и имя) =====
-        try {
-            const params = await this.bridge.send('VKWebAppGetLaunchParams');
-            console.log('🔥 [VK] Launch params:', params);
-            if (params && params.vk_user_id) {
-                this.userId = String(params.vk_user_id);
-                if (params.vk_user_name && String(params.vk_user_name).trim()) {
-                    this.userName = String(params.vk_user_name).trim();
-                }
-                console.log('👤 [VK] ID из Launch Params:', this.userId, '| Имя из LP:', this.userName);
-                await this.loginToServer();
-                return;
-            }
-        } catch (e) {
-            console.warn('⚠️ [VK] Launch Params не сработали:', e);
-        }
-
-        // ===== 2. VKWebAppGetUserInfo (главный источник имени на ПК) =====
-        try {
-            const data = await this.bridge.send('VKWebAppGetUserInfo');
-            if (data && data.id) {
-                this.userId = String(data.id);
-                const fullName = ((data.first_name || '') + ' ' + (data.last_name || '')).trim();
-                if (fullName) this.userName = fullName;
-                console.log('👤 [VK] ID из GetUserInfo:', this.userId, '| Имя:', this.userName);
-                await this.loginToServer();
-                return;
-            }
-        } catch (e) {
-            console.warn('⚠️ [VK] GetUserInfo не сработал:', e);
-        }
-
-        // ===== 3. URL (query / hash) — иногда vk_user_id есть в URL =====
+        // ===== 1. URL — МГНОВЕННО (без запросов к VK) =====
         try {
             const qs = new URLSearchParams(window.location.search || '');
             const hashRaw = (window.location.hash || '').replace(/^#/, '');
@@ -185,30 +153,53 @@ class VKManager {
                 hashQs.get('viewer_id');
             if (fromUrl) {
                 this.userId = String(fromUrl);
-                console.log('👤 [VK] ID из URL:', this.userId, '(имя пока неизвестно)');
-                await this.loginToServer();
-                return;
+                console.log('👤 [VK] ID из URL:', this.userId);
             }
-        } catch (e) {
-            console.warn('⚠️ [VK] URL fallback не сработал:', e);
+        } catch (e) {}
+
+        // ===== 2. LaunchParams — с таймаутом 1.5 сек =====
+        if (!this.userId) {
+            try {
+                const params = await Promise.race([
+                    this.bridge.send('VKWebAppGetLaunchParams'),
+                    new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 1500))
+                ]);
+                if (params && params.vk_user_id) {
+                    this.userId = String(params.vk_user_id);
+                    if (params.vk_user_name && String(params.vk_user_name).trim()) {
+                        this.userName = String(params.vk_user_name).trim();
+                    }
+                    console.log('👤 [VK] ID из Launch Params:', this.userId, '| Имя:', this.userName);
+                }
+            } catch (e) {
+                console.warn('⚠️ [VK] Launch Params не сработали:', e.message);
+            }
         }
 
-        // ===== 4. Финальная попытка: GetUserInfo ещё раз (без повторного Init) =====
-        try {
-            const data = await this.bridge.send('VKWebAppGetUserInfo');
-            if (data && data.id) {
-                this.userId = String(data.id);
-                const fullName = ((data.first_name || '') + ' ' + (data.last_name || '')).trim();
-                if (fullName) this.userName = fullName;
-                console.log('👤 [VK] ID из финальной попытки:', this.userId, '| Имя:', this.userName);
-                await this.loginToServer();
-                return;
+        // ===== 3. GetUserInfo — с таймаутом 2 сек =====
+        if (!this.userId) {
+            try {
+                const data = await Promise.race([
+                    this.bridge.send('VKWebAppGetUserInfo'),
+                    new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 2000))
+                ]);
+                if (data && data.id) {
+                    this.userId = String(data.id);
+                    const fullName = ((data.first_name || '') + ' ' + (data.last_name || '')).trim();
+                    if (fullName) this.userName = fullName;
+                    console.log('👤 [VK] ID из GetUserInfo:', this.userId, '| Имя:', this.userName);
+                }
+            } catch (e) {
+                console.warn('⚠️ [VK] GetUserInfo не сработал:', e.message);
             }
-        } catch (e) {
-            console.warn('⚠️ [VK] Финальная попытка провалилась:', e);
         }
 
-        console.error('❌ [VK] Не удалось получить userId ни одним способом');
+        // ===== 4. ОДИН ЛОГИН В КОНЦЕ =====
+        if (this.userId) {
+            await this.loginToServer();
+        } else {
+            console.error('❌ [VK] Не удалось получить userId');
+        }
     }
 
     // ===== ЛОГИН НА СЕРВЕР =====

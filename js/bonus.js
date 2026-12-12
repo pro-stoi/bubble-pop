@@ -41,26 +41,31 @@ class BonusManager {
         this.currentColor = null;
         this.comboCount = 0;
         
-        this.multiplierBonus = 1;
+              this.multiplierBonus = 1;
         this.multiplierTimer = 0;
         this.slowMotion = false;
         this.slowMotionTimer = 0;
         this.isColorSelectionMode = false;
         this.selectedBonusType = null;
+
+        // ===== УСКОРЕНИЕ (жёлтый бонус) =====
+        this.speedBoost = false;
+        this.speedBoostTimer = 0;
+        this.speedBoostMultiplier = 3;   // во сколько раз быстрее
+        this.speedBoostDuration = 180;   // кадров (~3 сек при 60 FPS)
          // ===== РЕГИСТРИРУЕМ СЕБЯ В ГЛОБАЛЬНОМ ОБЪЕКТЕ =====
     window.bonusManager = this;
         
         
         
       // ===== ТАЙМЕРЫ БОНУСОВ =====
-  this.bonuses = {
-    red:    { name: 'Замедление',     count: 0, maxCount: 8, color: '#ff4444', icon: BONUS_ICONS.red },
-    yellow: { name: 'Магнит',         count: 0, maxCount: 8, color: '#ffcc00', icon: BONUS_ICONS.yellow },
-    green:  { name: 'Цепная молния',  count: 0, maxCount: 8, color: '#44ff44', icon: BONUS_ICONS.green },
-    blue:   { name: 'Умножение',      count: 0, maxCount: 8, color: '#4488ff', icon: BONUS_ICONS.blue },
-    pink:   { name: 'Всё поле',       count: 0, maxCount: 8, color: '#ff44ff', icon: BONUS_ICONS.pink },
-};
-      
+         this.bonuses = {
+            red: { name: 'Замедление', count: 0, maxCount: 8, color: '#ff4444', icon: '🐢' },
+            yellow: { name: 'Ускорение', count: 0, maxCount: 8, color: '#ffcc00', icon: '⏩' },
+            green: { name: 'Цветной взрыв', count: 0, maxCount: 8, color: '#44ff44', icon: '🎯' },
+            blue: { name: 'Умножение', count: 0, maxCount: 8, color: '#4488ff', icon: '⚡' },
+            pink: { name: 'Всё поле', count: 0, maxCount: 8, color: '#ff44ff', icon: '💥' }
+        }; 
         
           // ===== ТЕСТОВЫЙ РЕЖИМ (true = реклама всегда срабатывает) =====
         
@@ -257,12 +262,12 @@ useBonus(type) {
         }).catch(err => console.warn('⚠️ Ошибка отметки бонуса:', err));
     }
 
-    switch(type) {
+     switch(type) {
         case 'red':
             this.activateSlowMotion();
             break;
         case 'yellow':
-            this.activateMagnet();
+            this.activateSpeedBoost();
             break;
         case 'green':
             this.activateColorExplosion();
@@ -288,16 +293,16 @@ activateSlowMotion() {
     this.game.lastPopTime = Date.now() + 5000; // +5 секунд (время работы красного бонуса)
 }
 
-    // ===== 🟡 МАГНИТ =====
-    activateMagnet() {
-        this.isColorSelectionMode = true;
-        this.selectedBonusType = 'magnet';
-        const hint = document.getElementById('bonusHint');
-        if (hint) {
-            hint.textContent = '🧲 Нажми на пузырёк для магнита!';
-            hint.style.display = 'block';
-        }
-        this.showEffect('🧲 Нажми на пузырёк!', '#ffcc00');
+     // ===== 🟡 УСКОРЕНИЕ ВРЕМЕНИ =====
+    activateSpeedBoost() {
+        this.speedBoost = true;
+        this.speedBoostTimer = this.speedBoostDuration;
+        this.showEffect(`⏩ УСКОРЕНИЕ ×${this.speedBoostMultiplier}!`, '#ffcc00');
+        if (typeof sound !== 'undefined' && sound.bonusHappy) sound.bonusHappy();
+
+        // Обновляем lastPopTime, чтобы комбо не сгорело,
+        // пока действует ускорение
+        if (this.game) this.game.lastPopTime = Date.now();
     }
 
     // ===== 🟢 ЦВЕТНОЙ ВЗРЫВ =====
@@ -929,24 +934,36 @@ const labels = BONUS_ICONS;
                 continue;
             }
 
-            // Обычный режим: базовая скорость × динамическое замедление по серии
-            bubble.speed = bubble.originalSpeed * gameSlow;
+            // ===== БАЗОВАЯ СКОРОСТЬ × ЗАМЕДЛЕНИЕ ПО СЕРИИ =====
+            let finalSpeed = bubble.originalSpeed * gameSlow;
+
+            // ===== ЖЁЛТЫЙ БОНУС — УСКОРЕНИЕ =====
+            if (this.speedBoost) {
+                finalSpeed *= this.speedBoostMultiplier;
+            }
+
+            bubble.speed = finalSpeed;
         }
     }
 
-     applyEffects(bubble) {
-        // Сердечко реагирует только на красный бонус (полная остановка).
-        // Остальные бонусы (магнит, умножение и т.д.) на него не действуют.
+      applyEffects(bubble) {
+        // Красный — полная остановка
         if (this.slowMotion) {
             bubble.originalSpeed = bubble.speed;
             bubble.speed = 0;
+            return bubble;
         }
+
+        // Жёлтый — ускорение
+        if (this.speedBoost) {
+            bubble.originalSpeed = bubble.speed;
+            bubble.speed = bubble.originalSpeed * this.speedBoostMultiplier;
+        }
+
         return bubble;
     }
     
     update() {
-         if (this._magnetPulling) return;
-        
         if (this.slowMotion) {
             this.slowMotionTimer--;
             if (this.slowMotionTimer <= 0) {
@@ -957,6 +974,16 @@ const labels = BONUS_ICONS;
                 }
             }
         }
+
+        // ===== УСКОРЕНИЕ =====
+        if (this.speedBoost) {
+            this.speedBoostTimer--;
+            if (this.speedBoostTimer <= 0) {
+                this.speedBoost = false;
+                this.showEffect('⏹ Ускорение закончилось', '#ffffff');
+            }
+        }
+
         if (this.multiplierTimer > 0) {
             this.multiplierTimer--;
             if (this.multiplierTimer <= 0) {

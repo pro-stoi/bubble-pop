@@ -219,32 +219,41 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     animate();
 
-    // ===== КНОПКА "ИГРАТЬ" =====
-    document.getElementById('playBtn').addEventListener('click', (e) => {
-        e.stopPropagation();
-        const rect = document.getElementById('playBtn').getBoundingClientRect();
-        spawnParticles(rect.left + rect.width/2, rect.top + rect.height/2, 200);
-        setTimeout(() => {
-            goTo('game.html');
-        }, 300);
-    });
+    
+// ===== КНОПКА "ИГРАТЬ" С РЕКЛАМОЙ =====
+document.getElementById('playBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const rect = document.getElementById('playBtn').getBoundingClientRect();
+    spawnParticles(rect.left + rect.width/2, rect.top + rect.height/2, 200);
+    setTimeout(() => {
+        goTo('game.html');
+    }, 300);
+});
 
+document.getElementById('playBtn').addEventListener('touchend', (e) => {
+    e.preventDefault();
+    const rect = document.getElementById('playBtn').getBoundingClientRect();
+    spawnParticles(rect.left + rect.width/2, rect.top + rect.height/2, 200);
+    setTimeout(() => {
+        goTo('game.html');
+    }, 300);
+});
     document.getElementById('playBtn').addEventListener('touchend', (e) => {
         e.preventDefault();
         const rect = document.getElementById('playBtn').getBoundingClientRect();
         spawnParticles(rect.left + rect.width/2, rect.top + rect.height/2, 200);
         setTimeout(() => {
-            goTo('game.html');
+            goTo('game.html');  // ← РЕКЛАМА ТОЛЬКО ЗДЕСЬ
         }, 300);
     });
 
-    // ===== КНОПКА "ТОП" =====
+    // ===== КНОПКА "ТОП" БЕЗ РЕКЛАМЫ =====
     document.getElementById('topBtn').addEventListener('click', (e) => {
         e.stopPropagation();
         const rect = document.getElementById('topBtn').getBoundingClientRect();
         spawnParticles(rect.left + rect.width/2, rect.top + rect.height/2, 45);
         setTimeout(() => {
-            goTo('top.html');
+            goTo('top.html');  // ← БЕЗ РЕКЛАМЫ
         }, 300);
     });
 
@@ -253,17 +262,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const rect = document.getElementById('topBtn').getBoundingClientRect();
         spawnParticles(rect.left + rect.width/2, rect.top + rect.height/2, 45);
         setTimeout(() => {
-            goTo('top.html');
+            goTo('top.html');  // ← БЕЗ РЕКЛАМЫ
         }, 300);
     });
 
-    // ===== КНОПКА "ИСПЫТАНИЯ" =====
+    // ===== КНОПКА "ИСПЫТАНИЯ" БЕЗ РЕКЛАМЫ =====
     document.getElementById('challengesBtn').addEventListener('click', (e) => {
         e.stopPropagation();
         const rect = document.getElementById('challengesBtn').getBoundingClientRect();
         spawnParticles(rect.left + rect.width/2, rect.top + rect.height/2, 280);
         setTimeout(() => {
-            goTo('challenges.html');
+            goTo('challenges.html');  // ← БЕЗ РЕКЛАМЫ
         }, 300);
     });
 
@@ -272,7 +281,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const rect = document.getElementById('challengesBtn').getBoundingClientRect();
         spawnParticles(rect.left + rect.width/2, rect.top + rect.height/2, 280);
         setTimeout(() => {
-            goTo('challenges.html');
+            goTo('challenges.html');  // ← БЕЗ РЕКЛАМЫ
         }, 300);
     });
 
@@ -301,98 +310,60 @@ document.addEventListener('DOMContentLoaded', () => {
         toggleSound();
     });
 
-    // ===== КНОПКА ВЫХОДА =====
-    document.getElementById('exitBtn').addEventListener('click', (e) => {
-        e.stopPropagation();
-        const rect = document.getElementById('exitBtn').getBoundingClientRect();
-        spawnParticles(rect.left + rect.width/2, rect.top + rect.height/2, 0);
-        setTimeout(() => {
-            exitToVKGames();
-        }, 300);
-    });
-
-    document.getElementById('exitBtn').addEventListener('touchend', (e) => {
-        e.preventDefault();
-        const rect = document.getElementById('exitBtn').getBoundingClientRect();
-        spawnParticles(rect.left + rect.width/2, rect.top + rect.height/2, 0);
-        setTimeout(() => {
-            exitToVKGames();
-        }, 300);
-    });
-
-    // ===== БАННЕР: показ через VK Реклама SDK, внизу, с закрытием =====
-    // Плейсмент «Баннер» создаётся в кабинете VK Рекламы → «Места размещения».
-    // ID блока (например, 'banner_1') вставьте в VKAdBanner ниже.
-    function showBanner() {
-        const container = document.getElementById('bannerContainer');
-        if (!container) return;
-
-        // Баннер: строго внизу, поверх экрана (п. 5.1.4.1.б), с кнопкой закрытия (п. 1.4-1.5)
-        container.innerHTML = `
-            <div id="vkBanner" style="
-                position: fixed; bottom: 0; left: 0; right: 0;
-                height: 56px; background: rgba(20,20,50,0.95);
-                border-top: 1px solid rgba(255,255,255,0.12);
-                border-radius: 12px 12px 0 0;
-                display: flex; align-items: center; gap: 8px;
-                padding: 8px 12px; z-index: 9000;
-                box-sizing: border-box;
-            ">
-                <div id="vkBannerContent" style="flex:1; min-width:0;">
-                    <div style="font-weight:bold; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#fff;"></div>
-                    <div style="font-size:11px; opacity:0.6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#fff;"></div>
-                </div>
-                <button id="vkBannerClose" style="
-                    background:transparent; border:none; color:#fff; font-size:18px;
-                    cursor:pointer; padding:4px 8px; border-radius:6px; flex-shrink:0;
-                " aria-label="Закрыть рекламу">✕</button>
-            </div>
-        `;
-        container.style.display = 'block';
-
-        const banner = document.getElementById('vkBanner');
-        const content = document.getElementById('vkBannerContent');
-        const closeBtn = document.getElementById('vkBannerClose');
-
-        // Показ через SDK — реальный засчитываемый показ, а не ссылка
-        if (typeof VKAdBanner !== 'undefined') {
-            const ad = new VKAdBanner({
-                blockId: 'banner_1',          // ← ваш ID плейсмент из кабинета
-                containerId: 'vkBannerContent',
-                onLoad: () => { banner.style.display = 'flex'; },
-                onError: () => { container.style.display = 'none'; }
-            });
-            ad.show();
-        } else if (typeof vkBridge !== 'undefined') {
-            // Fallback только если SDK не загрузился — но это НЕ засчитывается как показ
-            vkBridge.send('VKWebAppGetAds')
-                .then((bannerInfo) => {
-                    if (!bannerInfo) { container.style.display = 'none'; return; }
-                    content.innerHTML = `
-                        <div style="font-weight:bold; font-size:13px;">${bannerInfo.title || ''}</div>
-                        <div style="font-size:11px; opacity:0.6;">${bannerInfo.description || ''}</div>
-                    `;
-                    banner.style.display = 'flex';
-                })
-                .catch(() => { container.style.display = 'none'; });
-        } else {
-            container.style.display = 'none';
-        }
-
-        // Закрытие — обязательно, иначе нарушение правил
-        closeBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            container.style.display = 'none';
-            banner.style.display = 'none';
-        });
-        closeBtn.addEventListener('touchend', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            container.style.display = 'none';
-            banner.style.display = 'none';
-        });
-    }
-
-    // Показываем баннер через 3 сек, но только если SDK/бридж доступны
-    setTimeout(showBanner, 3000);
+// ===== КНОПКА ВЫХОДА =====
+document.getElementById('exitBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const rect = document.getElementById('exitBtn').getBoundingClientRect();
+    spawnParticles(rect.left + rect.width/2, rect.top + rect.height/2, 0);
+    setTimeout(() => {
+        exitToVKGames();
+    }, 300);
 });
+
+document.getElementById('exitBtn').addEventListener('touchend', (e) => {
+    e.preventDefault();
+    const rect = document.getElementById('exitBtn').getBoundingClientRect();
+    spawnParticles(rect.left + rect.width/2, rect.top + rect.height/2, 0);
+    setTimeout(() => {
+        exitToVKGames();
+    }, 300);
+});
+});
+// ===== БАННЕР ЧЕРЕЗ 3 СЕКУНДЫ =====
+setTimeout(() => {
+    if (typeof vkBridge !== 'undefined') {
+        vkBridge.send('VKWebAppGetAds')
+            .then((bannerInfo) => {
+                const container = document.getElementById('bannerContainer');
+                if (!container || !bannerInfo) return;
+                container.innerHTML = `
+                    <a href="${bannerInfo.trackingLink || '#'}" target="_blank" rel="nofollow noopener noreferrer" style="
+                        display:flex; align-items:center; gap:8px;
+                        background:rgba(20,20,50,0.95);
+                        border-radius:12px; padding:8px 12px;
+                        text-decoration:none; color:white;
+                        border:1px solid rgba(255,255,255,0.1);
+                    ">
+                        ${bannerInfo.iconLink ? `<img src="${bannerInfo.iconLink}" style="width:36px; height:36px; border-radius:6px;">` : ''}
+                        <div style="flex:1; min-width:0;">
+                            <div style="font-weight:bold; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${bannerInfo.title || ''}</div>
+                            <div style="font-size:11px; opacity:0.6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${bannerInfo.description || ''}</div>
+                        </div>
+                    </a>
+                `;
+                          container.style.display = 'block';
+
+                // ===== СЖИМАЕМ ИГРУ ПОД БАННЕР =====
+                // Канвас занимает всё, кроме высоты баннера
+                const bannerHeight = container.offsetHeight;
+                const canvas = document.getElementById('menuCanvas');
+                if (canvas) {
+                    canvas.style.height = `calc(100vh - ${bannerHeight}px)`;
+                }
+                // =================================
+            })
+            .catch((error) => {
+                console.warn('⚠️ [BANNER] Реклама не загружена:', error);
+            });
+    }
+}, 3000);

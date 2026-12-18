@@ -332,41 +332,10 @@ document.getElementById('exitBtn').addEventListener('touchend', (e) => {
 // ===== БАННЕР ЧЕРЕЗ 3 СЕКУНДЫ =====
 // ===== БАННЕР ЧЕРЕЗ 3 СЕКУНДЫ =====
 setTimeout(() => {
-    // ===== ВИДИМАЯ ПЛАШКА ДЛЯ ОТЛАДКИ =====
-    function showDebug(msg, color) {
-        let d = document.getElementById('bannerDebug');
-        if (!d) {
-            d = document.createElement('div');
-            d.id = 'bannerDebug';
-            d.style.cssText = `
-                position: fixed;
-                top: 10px;
-                left: 50%;
-                transform: translateX(-50%);
-                z-index: 9999;
-                padding: 10px 16px;
-                border-radius: 10px;
-                font-family: 'Segoe UI', sans-serif;
-                font-size: 13px;
-                font-weight: 700;
-                color: #fff;
-                background: ${color || 'rgba(0,0,0,0.85)'};
-                max-width: 90%;
-                text-align: center;
-                white-space: pre-wrap;
-                box-shadow: 0 4px 20px rgba(0,0,0,0.4);
-            `;
-            document.body.appendChild(d);
-        }
-        d.textContent = msg;
-    }
-
     if (typeof vkBridge === 'undefined') {
-        showDebug('❌ vkBridge не загружен', 'rgba(180,30,30,0.95)');
+        console.warn('⚠️ [BANNER] vkBridge не загружен');
         return;
     }
-
-    showDebug('🔄 Отправляем VKWebAppShowBannerAd...', 'rgba(0,80,160,0.95)');
 
     vkBridge.send('VKWebAppShowBannerAd', {
         banner_location: 'bottom',
@@ -374,11 +343,8 @@ setTimeout(() => {
     })
         .then((data) => {
             console.log('✅ [BANNER] Ответ:', data);
-            showDebug('✅ Баннер показан\n' + JSON.stringify(data), 'rgba(30,140,30,0.95)');
         })
         .catch((error) => {
             console.warn('⚠️ [BANNER] Ошибка:', error);
-            const msg = (error && (error.error_data || error.message)) || String(error);
-            showDebug('❌ Ошибка баннера\n' + JSON.stringify(msg), 'rgba(180,30,30,0.95)');
         });
 }, 3000);

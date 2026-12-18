@@ -6,17 +6,25 @@
     <title>Пузырьки 🫧</title>
     <link rel="stylesheet" href="css/style.css" />
     <link rel="stylesheet" href="css/menu.css" />
-    
+
     <!-- ===== ПОДКЛЮЧАЕМ ЖИРНЫЙ ШРИФТ ===== -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@700;800;900&display=swap" rel="stylesheet">
     <!-- ================================= -->
-    
+
     <!-- ===== VK BRIDGE ===== -->
     <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
     <!-- =================== -->
+
+    <!-- ===== VK РЕКЛАМА SDK (ДО menu.js) ===== -->
+    <!-- URL плейсмент берите из кабинета VK Рекламы: Места размещения → Баннер → «Подключить SDK».
+         Адрес ниже — пример, замените на свой. Без него VKAdBanner не определится. -->
+    <script src="https://ads.vk.com/sdk/vk-ads-5.45.3.js"></script>
+    <!-- ====================================== -->
 </head>
 <body>
-    <div id="bannerContainer" style="display:none; position:fixed; top:0; left:0; right:0; z-index:100; padding:8px;"></div>
+    <!-- Баннер: только внизу (п. 5.1.4.1.б). top:0 убран — конфликтовал с menu.js. -->
+    <div id="bannerContainer" style="display:none; position:fixed; bottom:0; left:0; right:0; z-index:9000;"></div>
+
     <canvas id="menuCanvas"></canvas>
 
     <!-- Заголовок -->
@@ -61,10 +69,11 @@
         </div>
     </div>
 
-    <!-- ===== НОВАЯ КНОПКА ВЫХОДА (ВНИЗУ) ===== -->
+    <!-- ===== КНОПКА ВЫХОДА (ВНИЗУ) ===== -->
+    <!-- bottom: 9% вместо 5% — чтобы баннер (56px) не перекрывал кнопку (п. 1.4) -->
     <div class="menu-btn exit-btn" id="exitBtn" style="
         position: fixed;
-        bottom: 5%;
+        bottom: 9%;
         left: 50%;
         transform: translateX(-50%);
         z-index: 10;
@@ -78,6 +87,7 @@
         </div>
     </div>
     <!-- ================================= -->
+
     <!-- ===== ССЫЛКА НА ПОЛИТИКУ КОНФИДЕНЦИАЛЬНОСТИ ===== -->
     <div style="position:fixed;bottom:4px;left:0;right:0;text-align:center;z-index:100;pointer-events:auto;">
         <a href="privacy.html" target="_blank" style="font-size:10px;color:rgba(255,255,255,0.25);text-decoration:underline;">
@@ -106,6 +116,5 @@
     <script src="js/privacy.js"></script>
 
     <script src="js/menu.js"></script>
-
 </body>
 </html>
